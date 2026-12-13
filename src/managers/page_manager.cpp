@@ -1,6 +1,7 @@
 #include "page_manager.h"
 #include "sensor_manager.h"
 #include "state_manager.h"
+#include "ota_manager.h"
 #include "pages/i_page.h"
 #include "pages/menu_page.h"
 #include "pages/page1.h"
@@ -27,6 +28,7 @@
 #include "pages/mqtt_configuration_page.h"
 #include "pages/network_status_page.h"
 #include "pages/restart_confirmation_page.h"
+#include "pages/ota_page.h"
 
 namespace
 {
@@ -34,6 +36,12 @@ namespace
     pages::IPage *currentPage = nullptr;
     pages::PageId currentPageId = pages::PageId::Menu; // NEW
     StateMachine lastState = StateMachine::IDLE;       // NEW
+
+    // The page that was active before the current one, for navigateBack()
+    pages::PageId previousPageId = pages::PageId::Landing;
+
+    // Last OTA state seen, so the OTA page is opened once per change
+    ota_manager::OtaState lastOtaState = ota_manager::OtaState::IDLE;
     long lastEncoderPosition = 0;
 
     int _temperature_celcius = 0, _timer_minutes = 0;
@@ -118,6 +126,8 @@ namespace
             return &pages::networkStatusPage;
         case pages::PageId::RestartConfirmation:
             return &pages::restartConfirmationPage;
+        case pages::PageId::Ota:
+            return &pages::otaPage;
         }
         return &pages::landing_page;
     }
@@ -130,6 +140,7 @@ namespace page_manager
         // pointer to global single tft
         tftPtr = &tft;
         lastState = state_manager::get_state_machine();
+        lastOtaState = ota_manager::get_ota_state();
 
         // Navigate to page by id
         navigateTo(pages::PageId::Landing);
@@ -142,16 +153,39 @@ namespace page_manager
             return;
         }
 
-        StateMachine state = state_manager::get_state_machine();
-        if (state != lastState)
+        // An OTA update started (or failed right away, e.g. wrong password):
+        // show the OTA page. The OTA page returns to the previous page by
+        // itself when the update fails.
+        const ota_manager::OtaState otaState = ota_manager::get_ota_state();
+        if (otaState != lastOtaState)
         {
-            lastState = state;
-            pages::PageId target;
-            bool is_correct_page = pageForState(state, target);
-            if (is_correct_page && target != currentPageId)
+            lastOtaState = otaState;
+            const bool isStartOrFailure = (otaState == ota_manager::OtaState::IN_PROGRESS ||
+                                           otaState == ota_manager::OtaState::FAILED);
+            if (isStartOrFailure && currentPageId != pages::PageId::Ota)
             {
-                navigateTo(target);
+                navigateTo(pages::PageId::Ota);
                 return;
+            }
+        }
+
+        // The state machine may move the display to another page, but not
+        // while the OTA page is open. lastState is left alone meanwhile, so a
+        // state change that happened during the update is still picked up
+        // once the OTA page has returned.
+        if (currentPageId != pages::PageId::Ota)
+        {
+            StateMachine state = state_manager::get_state_machine();
+            if (state != lastState)
+            {
+                lastState = state;
+                pages::PageId target;
+                bool is_correct_page = pageForState(state, target);
+                if (is_correct_page && target != currentPageId)
+                {
+                    navigateTo(target);
+                    return;
+                }
             }
         }
 
@@ -169,6 +203,7 @@ namespace page_manager
         {
             // Clean up states/variables from current page before navigating
             currentPage->onExit();
+            previousPageId = currentPageId;
         }
 
         // Zero the underlying encoder count so the incoming page always
@@ -180,6 +215,11 @@ namespace page_manager
         currentPageId = id;
         currentPage = pageFor(id);
         currentPage->onEnter(*tftPtr);
+    }
+
+    void navigateBack()
+    {
+        navigateTo(previousPageId);
     }
 
     int get_temperature_celcius()

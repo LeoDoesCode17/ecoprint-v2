@@ -16,6 +16,11 @@ namespace page_manager
     // starts counting encoder movement from 0.
     void navigateTo(pages::PageId id);
 
+    // Go back to the page that was active before the current one (the page
+    // is entered again, so its onEnter() runs). Used by the OTA page to return
+    // to wherever the user was when the update started.
+    void navigateBack();
+
     int get_temperature_celcius();
     int get_timer_minutes();
     void set_temperature_celcius(int value);
