@@ -120,6 +120,10 @@ namespace pages
             tft.setTextFont(2);
             tft.setTextSize(1);
 
+            // Clear the full row width inside the card so old text never lingers
+            const int rowH = kLineStep;
+            tft.fillRect(px + kLabelX, y - rowH / 2, pw - 2 * kLabelX, rowH, t::kCardIdle);
+
             tft.setTextColor(t::kSage, t::kCardIdle);
             tft.drawString(label, px + kLabelX, y);
 
@@ -155,6 +159,7 @@ namespace pages
         // Draw the connection indicators right away
         _last_wifi_state = -1;
         _last_mqtt_state = -1;
+        _last_ip[0] = '\0';
         refreshStatus(tft);
         _last_refresh_ms = millis();
 
@@ -217,6 +222,24 @@ namespace pages
         }
     }
 
+    void NetworkStatusPage::refreshIp(TFT_eSPI &tft)
+    {
+        const char *current_ip = network_manager::get_ip_address();
+        if (current_ip == nullptr)
+        {
+            current_ip = "";
+        }
+
+        if (strcmp(current_ip, _last_ip) != 0)
+        {
+            snprintf(_last_ip, sizeof(_last_ip), "%s", current_ip);
+
+            const int w = panelW(tft);
+            const int x = panelX(tft, static_cast<int>(Panel::Wifi));
+            drawLine(tft, x, w, 2, "IP", _last_ip, false);
+        }
+    }
+
     void NetworkStatusPage::refreshStatus(TFT_eSPI &tft)
     {
         const int wifi = network_manager::is_wifi_connected() ? 1 : 0;
@@ -232,6 +255,8 @@ namespace pages
             _last_mqtt_state = mqtt;
             drawStatus(tft, Panel::Mqtt, mqtt == 1);
         }
+
+        refreshIp(tft);
     }
 
     void NetworkStatusPage::drawPanel(TFT_eSPI &tft, Panel panel)

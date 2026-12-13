@@ -31,6 +31,7 @@ namespace pages
         // The Connected / Disconnected indicator (redrawn when it changes)
         void drawStatus(TFT_eSPI &tft, Panel panel, bool connected);
         void refreshStatus(TFT_eSPI &tft);
+        void refreshIp(TFT_eSPI &tft);
 
         enum class Button
         {
@@ -51,6 +52,7 @@ namespace pages
         // 0 = disconnected, 1 = connected. Lets us redraw only on a change.
         int _last_wifi_state = -1;
         int _last_mqtt_state = -1;
+        char _last_ip[16] = "";
         unsigned long _last_refresh_ms = 0;
     };
 
