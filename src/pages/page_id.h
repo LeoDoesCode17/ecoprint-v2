@@ -29,6 +29,7 @@ namespace pages
         MqttConfiguration,
         NetworkStatus,
         Placeholder,
-        RestartConfirmation
+        RestartConfirmation,
+        Ota
     };
 }
