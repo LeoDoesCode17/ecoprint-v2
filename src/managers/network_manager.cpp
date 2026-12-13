@@ -9,6 +9,7 @@
 #include "state_manager.h"
 #include "sensor_manager.h"
 #include "queue_manager.h"
+#include <WiFi.h>
 
 namespace
 {
@@ -18,6 +19,9 @@ namespace
     static const int ISO8601_BUFFER_SIZE = 26;
     constexpr size_t _TOPIC_BUF_SIZE = 64;
     static char mac[MAC_BUF_SIZE];
+
+    static constexpr size_t WIFI_IP_BUF_SIZE = 16;
+    static char wifi_ip_buf[WIFI_IP_BUF_SIZE] = "";
 
     static char ECOPRINT_PUBLISH_SENSORS_TOPIC[_TOPIC_BUF_SIZE];
     static char ECOPRINT_PUBLISH_ACTUATORS_TOPIC[_TOPIC_BUF_SIZE];
@@ -472,6 +476,25 @@ namespace network_manager
     const char *get_mqtt_password()
     {
         return _MQTT_PASSWORD;
+    }
+
+    const char *get_ip_address()
+    {
+        if (!wifi::is_connected())
+        {
+            wifi_ip_buf[0] = '\0';
+            return wifi_ip_buf;
+        }
+
+        IPAddress ip = WiFi.localIP();
+        if (ip == IPAddress(0, 0, 0, 0))
+        {
+            wifi_ip_buf[0] = '\0';
+            return wifi_ip_buf;
+        }
+
+        snprintf(wifi_ip_buf, sizeof(wifi_ip_buf), "%u.%u.%u.%u", ip[0], ip[1], ip[2], ip[3]);
+        return wifi_ip_buf;
     }
 
 }

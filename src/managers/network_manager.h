@@ -28,4 +28,5 @@ namespace network_manager
 
     bool is_wifi_connected();
     bool is_mqtt_connected();
+    const char *get_ip_address();
 }

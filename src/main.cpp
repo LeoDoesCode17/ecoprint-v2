@@ -8,6 +8,7 @@
 #include "managers/state_manager.h"
 #include "managers/queue_manager.h"
 #include "managers/file_system_manager.h"
+#include "managers/ota_manager.h"
 #include "config/constants.h"
 #include "config/type.h"
 
@@ -85,6 +86,35 @@ void commandReactTask(void *pv)
   }
 }
 
+void otaHandlerTask(void *pv)
+{
+  Serial.printf("[RTOS] Core-%d - ota handler task started\n", xPortGetCoreID());
+  TickType_t xLastWakeTime = xTaskGetTickCount();
+  const TickType_t xPeriod = pdMS_TO_TICKS(20);
+  bool is_wifi_connected = false;
+  if (network_manager::is_wifi_connected())
+  {
+    ota_manager::initialize();
+    is_wifi_connected = true;
+  }
+
+  for (;;)
+  {
+    const bool connected = network_manager::is_wifi_connected();
+    if (connected && !is_wifi_connected)
+    {
+      ota_manager::initialize(); // Wi-Fi just came (back) up
+    }
+    is_wifi_connected = connected;
+
+    if (connected)
+    {
+      ota_manager::handle();
+    }
+    vTaskDelayUntil(&xLastWakeTime, xPeriod);
+  }
+}
+
 void setup()
 {
   Serial.begin(115200);
@@ -101,6 +131,7 @@ void setup()
   xTaskCreatePinnedToCore(mainManagementTask, "MainTask", 4096, NULL, 1, NULL, 1);
   xTaskCreatePinnedToCore(publishDeviceStatusTask, "PublishDeviceStatusTask", 4096, NULL, 1, NULL, 1);
   xTaskCreatePinnedToCore(commandReactTask, "CommandReactTask", 4096, NULL, 1, NULL, 1);
+  xTaskCreatePinnedToCore(otaHandlerTask, "OtaHandlerTask", 8192, NULL, 1, NULL, 1);
 }
 
 void loop()
