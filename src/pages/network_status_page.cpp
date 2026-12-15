@@ -35,6 +35,13 @@ namespace pages
         constexpr int kLabelX = 12;
         constexpr int kValueX = 58; // where the value column starts
 
+        // Rows of the WiFi panel. The fixed values sit on top; the IP goes
+        // last because it appears and disappears with the connection.
+        constexpr int kWifiLineSsid = 0;
+        constexpr int kWifiLinePass = 1;
+        constexpr int kWifiLineMac = 2;
+        constexpr int kWifiLineIp = 3;
+
         // Button row: [Connect] [Back]
         constexpr int kBtnY = 250;
         constexpr int kBtnH = 44;
@@ -159,7 +166,9 @@ namespace pages
         // Draw the connection indicators right away
         _last_wifi_state = -1;
         _last_mqtt_state = -1;
-        _last_ip[0] = '\0';
+        // A value that is never a real IP address, so the first refresh
+        // always draws the row ("(not set)" until the board has an address)
+        snprintf(_last_ip, sizeof(_last_ip), "?");
         refreshStatus(tft);
         _last_refresh_ms = millis();
 
@@ -236,7 +245,7 @@ namespace pages
 
             const int w = panelW(tft);
             const int x = panelX(tft, static_cast<int>(Panel::Wifi));
-            drawLine(tft, x, w, 2, "IP", _last_ip, false);
+            drawLine(tft, x, w, kWifiLineIp, "IP", _last_ip, false);
         }
     }
 
@@ -275,8 +284,11 @@ namespace pages
 
         if (panel == Panel::Wifi)
         {
-            drawLine(tft, x, w, 0, "SSID", network_manager::get_wifi_ssid(), false);
-            drawLine(tft, x, w, 1, "Pass", network_manager::get_wifi_password(), true);
+            drawLine(tft, x, w, kWifiLineSsid, "SSID", network_manager::get_wifi_ssid(), false);
+            drawLine(tft, x, w, kWifiLinePass, "Pass", network_manager::get_wifi_password(), true);
+            // The MAC address never changes, so it is drawn once with the panel
+            drawLine(tft, x, w, kWifiLineMac, "MAC", network_manager::get_mac_address(), false);
+            // (the IP row is drawn by refreshIp())
         }
         else
         {

@@ -6,7 +6,8 @@ namespace pages
     // Read-only network overview on a single screen:
     //   - a WiFi panel and an MQTT panel, each with a live Connected /
     //     Disconnected indicator and the current credential values from
-    //     network_manager (passwords are masked)
+    //     network_manager (passwords are masked). The WiFi panel also shows
+    //     the board's MAC address and, once connected, its IP address.
     //   - two buttons: Connect (opens the restart confirmation page, since
     //     the new credentials are applied by restarting the device) and Back.
     //     The encoder moves focus between them, a click activates the
