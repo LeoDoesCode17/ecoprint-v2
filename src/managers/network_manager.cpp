@@ -497,4 +497,9 @@ namespace network_manager
         return wifi_ip_buf;
     }
 
+    const char *get_mac_address()
+    {
+        return mac;
+    }
+
 }
